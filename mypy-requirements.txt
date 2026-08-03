@@ -6,5 +6,6 @@ pytest
 pytest-mock
 python-gnupg  # untyped :(
 sigstore==4.6.0
+termcolor
 types-paramiko
 urllib3>=2

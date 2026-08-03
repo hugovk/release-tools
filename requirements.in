@@ -6,4 +6,5 @@ python-gnupg
 aiohttp
 blurb>=2.3.0
 sigstore>=4.6.0
+termcolor
 urllib3>=2
