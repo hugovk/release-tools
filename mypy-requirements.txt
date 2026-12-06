@@ -5,6 +5,7 @@ pyfakefs
 pytest
 pytest-mock
 sigstore==4.6.0
+termcolor>=3.4.0
 types-paramiko
 types-python-gnupg
 urllib3>=2
