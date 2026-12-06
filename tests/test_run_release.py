@@ -314,7 +314,7 @@ def test_windows_build_parameters(version: str, post_315: str, msi: str) -> None
     ["use_api", "expected_id", "expected_output"],
     [
         ("yes", 12345, "buildId=12345&view=results"),
-        ("no", None, "Click:\t'Run pipeline'"),
+        ("no", None, "Click:\tRun pipeline"),
     ],
 )
 def test_start_windows_build(

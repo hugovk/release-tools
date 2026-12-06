@@ -33,6 +33,7 @@ import sigstore.models
 import sigstore.oidc
 import urllib3
 from alive_progress import alive_bar
+from termcolor import bold, cyan, green, red, reset, yellow
 
 import release as release_mod
 import sbom
@@ -241,15 +242,15 @@ class ReleaseDriver:
         if not self.db.get("security_release"):
             self.db["security_release"] = self.db["release"].is_security_release
 
-        print("Release data: ")
-        print(f"- Branch: {release_tag.branch}")
-        print(f"- Release tag: {self.db['release']}")
-        print(f"- Normalized release tag: {release_tag.normalized()}")
-        print(f"- Git repo: {self.db['git_repo']}")
-        print(f"- SSH username: {self.db['ssh_user']}")
-        print(f"- SSH key: {self.db['ssh_key'] or 'Default'}")
-        print(f"- Sign with GPG: {self.db['sign_gpg']}")
-        print(f"- Security release: {self.db['security_release']}")
+        print(bold("Release data: "))
+        print(f"- Branch: {cyan(release_tag.branch)}")
+        print(f"- Release tag: {cyan(self.db['release'])}")
+        print(f"- Normalized release tag: {cyan(release_tag.normalized())}")
+        print(f"- Git repo: {cyan(self.db['git_repo'])}")
+        print(f"- SSH username: {cyan(self.db['ssh_user'])}")
+        print(f"- SSH key: {cyan(self.db['ssh_key'] or 'Default')}")
+        print(f"- Sign with GPG: {cyan(self.db['sign_gpg'])}")
+        print(f"- Security release: {cyan(self.db['security_release'])}")
         print()
 
     def checkpoint(self) -> None:
@@ -257,7 +258,7 @@ class ReleaseDriver:
 
     def run(self) -> None:
         for task in self.completed_tasks:
-            print(f"✅  {task.description}")
+            print(f"✅  {green(task.description)}")
 
         self.current_task = next(self.remaining_tasks, None)
         while self.current_task is not None:
@@ -265,14 +266,18 @@ class ReleaseDriver:
             try:
                 self.current_task(self.db)
             except Exception as e:
-                print(f"\r💥  {self.current_task.description}")
+                print(f"\r💥  {red(self.current_task.description)}")
                 raise e from None
-            print(f"\r✅  {self.current_task.description}")
+            print(f"\r✅  {green(self.current_task.description)}")
             self.completed_tasks.append(self.current_task)
             self.current_task = next(self.remaining_tasks, None)
         self.db["finished"] = True
         print()
-        print(f"Congratulations, Python {self.db['release']} is released 🎉🎉🎉")
+        print(
+            f"{bold}{green}"
+            f"Congratulations, Python {self.db['release']} is released 🎉🎉🎉"
+            f"{reset}"
+        )
 
 
 @contextlib.contextmanager
@@ -409,9 +414,9 @@ def check_buildbots(db: ReleaseShelf) -> None:
         return
 
     print()
-    print("The following buildbots are failing:")
+    print(red("The following buildbots are failing:"))
     for builder in failing_builders:
-        print(f"- {builder.name}")
+        print(f"- {red(builder.name)}")
     print()
     print("Check https://buildbot.python.org/release_status for more information")
     print()
@@ -476,7 +481,7 @@ def check_magic_number(db: ReleaseShelf) -> None:
     else:
 
         def out(msg: str) -> None:
-            print("warning:", msg, file=sys.stderr, flush=True)
+            print(yellow("warning:"), msg, file=sys.stderr, flush=True)
 
     def get_magic(source: Path, regex: re.Pattern[str]) -> str:
         if m := regex.search(source.read_text()):
@@ -634,7 +639,7 @@ def wait_for_build_release(db: ReleaseShelf) -> None:
             ]
         )
 
-    print("Once the build-release workflow is complete:")
+    print(bold("Once the build-release workflow is complete:"))
     print("- Download its artifacts from the workflow summary page.")
     print(f"- Copy the following files into {release_path}:")
     for path in wait_for_paths:
@@ -939,9 +944,8 @@ def start_build_release(db: ReleaseShelf) -> None:
     origin_remote_github_owner = extract_github_owner(origin_remote_url)
     # We ask for human verification at this point since this commit SHA is 'locked in'
     print()
-    print(
-        f"Go to https://github.com/{origin_remote_github_owner}/cpython/commit/{commit_sha}"
-    )
+    url = f"https://github.com/{origin_remote_github_owner}/cpython/commit/{commit_sha}"
+    print(f"Go to {cyan(url)}")
     print("- Ensure that the commit diff does not contain any unexpected changes.")
     print(
         "- For the next step, ensure the commit SHA matches the one you verified on GitHub in this step."
@@ -962,9 +966,8 @@ def start_build_release(db: ReleaseShelf) -> None:
         f" -f cpython_release={db['release']}"
     )
     subprocess.check_call(shlex.split(cmd))
-    print(
-        "Go to https://github.com/python/release-tools/actions/workflows/build-release.yml"
-    )
+    url = "https://github.com/python/release-tools/actions/workflows/build-release.yml"
+    print(f"Go to {cyan(url)}")
     print()
 
 
@@ -1030,28 +1033,28 @@ def start_windows_build(db: ReleaseShelf) -> None:
     origin_remote_url = get_origin_remote_url(db["git_repo"])
     origin_remote_github_owner = extract_github_owner(origin_remote_url)
 
-    print("Start the Windows build:")
-    print(
-        "Go to\thttps://dev.azure.com/Python/cpython/_build?definitionId=21&_a=summary"
-    )
-    print("Click:\t'Run pipeline'")
+    print(bold("Start the Windows build:"))
+    url = "https://dev.azure.com/Python/cpython/_build?definitionId=21&_a=summary"
+    print(f"Go to\t{cyan(url)}")
+    print(f"Click:\t{cyan('Run pipeline')}")
     print()
-    print("Pipeline version")
+    print(bold("Pipeline version"))
     print()
-    print("Select pipeline version by branch/tag:\tleave 'main'")
-    print("Commit:\tleave blank")
+    print(f"Select pipeline version by branch/tag:\tleave {cyan('main')}")
+    print(f"Commit:\tleave {cyan('blank')}")
+
     print()
-    print("Pipeline version")
+    print(bold("Pipeline version"))
     print()
-    print(f"Git remote:\t{origin_remote_github_owner}")
-    print("If Other, specify Git remote:\tleave 'python'")
-    print(f"Git tag:\t{db['release'].gitname}")
-    print(f"Git commit:\t{commit_sha}")
-    print("[x] Publish release")
-    print("Check the version specific boxes")
+    print(f"Git remote:\t{cyan(origin_remote_github_owner)}")
+    print(f"If Other, specify Git remote:\tleave {cyan('python')}")
+    print(f"Git tag:\t{cyan(db['release'].gitname)}")
+    print(f"Git commit:\t{cyan(commit_sha)}")
+    print(yellow("[x] Publish release"))
+    print(yellow("Check the version specific boxes"))
     print()
-    print("Click:\t'Next: Resources'")
-    print("Click:\t'Run'")
+    print(f"Click:\t{cyan('Next: Resources')}")
+    print(f"Click:\t{cyan('Run')}")
     print()
 
     db["windows_build_id"] = None
@@ -1088,14 +1091,24 @@ def send_email_to_platform_release_managers(db: ReleaseShelf) -> None:
     github_prefix = f"https://github.com/{origin_remote_github_owner}/cpython/tree"
 
     print()
-    print(f"{github_prefix}/{db['release'].gitname}")
-    print(f"Git commit SHA: {commit_sha}")
+    print(cyan(f"{github_prefix}/{db['release'].gitname}"))
+    print(f"Git commit SHA: {cyan(commit_sha)}")
     print(
-        "build-release workflow: https://github.com/python/release-tools/actions/runs/[ENTER-RUN-ID-HERE]"
+        "build-release workflow: "
+        + cyan("https://github.com/python/release-tools/actions/runs/")
+        + yellow("[ENTER-RUN-ID-HERE]")
     )
-    windows_build_id = db.get("windows_build_id") or "[ENTER-BUILD-ID-HERE]"
+    windows_build_id = db.get("windows_build_id")
+    url_start, url_end = WINDOWS_BUILD_RESULTS_URL.split("{build_id}")
     print(
-        "Windows build: " + WINDOWS_BUILD_RESULTS_URL.format(build_id=windows_build_id)
+        "Windows build: "
+        + cyan(url_start)
+        + (
+            cyan(str(windows_build_id))
+            if windows_build_id
+            else yellow("[ENTER-BUILD-ID-HERE]")
+        )
+        + cyan(url_end)
     )
     print()
 
@@ -1515,13 +1528,15 @@ def main() -> None:
 
     if sys.platform not in ("darwin", "linux"):
         print(
-            """\
+            yellow(
+                """\
 WARNING! This script has not been tested on a platform other than Linux and macOS.
 
 Although it should work correctly as long as you have all the dependencies,
 some things may not work as expected. As a release manager, you should try to
 fix these things in this script so it also supports your platform.
 """
+            )
         )
         if not ask_question("Do you want to continue?"):
             raise ReleaseException(
