@@ -227,128 +227,28 @@ jobs:
           PGUpdate: true
 
   - ${{ if eq(parameters.DoPGOARM64, 'true') }}:
-    - job: Build_Python_PGO_1
-      displayName: Python PGO build
-      dependsOn: []
+    - template: ./build-pgo-arm64-jobs.yml
+      parameters:
+        Name: arm64
+        ArchDir: arm64
+        PythonExePattern: python.exe
+        ExtraOptions: ${{ parameters.ExtraOptions }}
+        ${{ if eq(parameters.ToBeSigned, 'true') }}:
+          Artifact: unsigned_arm64
+        ${{ else }}:
+          Artifact: bin_arm64
 
-      workspace:
-        clean: all
-
-      variables:
-        Platform: ARM64
-        _HostPython: python
-
-      strategy:
-        matrix:
-          arm64:
-            Name: arm64
-            Arch: arm64
-            ArchDir: arm64
-            PythonExePattern: python.exe
-            ExtraOptions: ${{ parameters.ExtraOptions }}
-            ${{ if eq(parameters.ToBeSigned, 'true') }}:
-              Artifact: unsigned_arm64
-            ${{ else }}:
-              Artifact: bin_arm64
-          ${{ if eq(parameters.DoFreethreaded, 'true') }}:
-            arm64_t:
-              Name: arm64_t
-              Arch: arm64
-              ArchDir: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'arm64t', 'arm64') }}
-              PythonExePattern: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'python.exe', 'python3*t.exe') }}
-              ExtraOptions: ${{ parameters.ExtraOptionsFreethreaded }}
-              ${{ if eq(parameters.ToBeSigned, 'true') }}:
-                Artifact: unsigned_arm64_t
-              ${{ else }}:
-                Artifact: bin_arm64_t
-
-      steps:
-        - template: ./build-steps-pgo.yml
-          parameters:
-            PGInstrument: true
-
-    - job: Build_Python_PGO_2
-      displayName: Collect PGO profile
-      dependsOn: Build_Python_PGO_1
-
-      # Allow up to five hours for PGO run
-      timeoutInMinutes: 300
-
-      pool:
-        name: 'Windows ARM64'
-
-      workspace:
-        clean: all
-
-      variables:
-        Platform: ARM64
-
-      strategy:
-        matrix:
-          arm64:
-            Name: arm64
-            Arch: arm64
-            ArchDir: arm64
-            PythonExePattern: python.exe
-            ${{ if eq(parameters.ToBeSigned, 'true') }}:
-              Artifact: unsigned_arm64
-            ${{ else }}:
-              Artifact: bin_arm64
-          ${{ if eq(parameters.DoFreethreaded, 'true') }}:
-            arm64_t:
-              Name: arm64_t
-              Arch: arm64
-              ArchDir: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'arm64t', 'arm64') }}
-              PythonExePattern: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'python.exe', 'python3*t.exe') }}
-              ${{ if eq(parameters.ToBeSigned, 'true') }}:
-                Artifact: unsigned_arm64_t
-              ${{ else }}:
-                Artifact: bin_arm64_t
-
-      steps:
-        - template: ./build-steps-pgo.yml
-          parameters:
-            PGRun: true
-
-    - job: Build_Python_PGO_3
-      displayName: Merge PGO profile
-      dependsOn: Build_Python_PGO_2
-
-      workspace:
-        clean: all
-
-      variables:
-        Platform: ARM64
-        _HostPython: python
-
-      strategy:
-        matrix:
-          arm64:
-            Name: arm64
-            Arch: arm64
-            ArchDir: arm64
-            PythonExePattern: python.exe
-            ExtraOptions: ${{ parameters.ExtraOptions }}
-            ${{ if eq(parameters.ToBeSigned, 'true') }}:
-              Artifact: unsigned_arm64
-            ${{ else }}:
-              Artifact: bin_arm64
-          ${{ if eq(parameters.DoFreethreaded, 'true') }}:
-            arm64_t:
-              Name: arm64_t
-              Arch: arm64
-              ArchDir: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'arm64t', 'arm64') }}
-              PythonExePattern: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'python.exe', 'python3*t.exe') }}
-              ExtraOptions: ${{ parameters.ExtraOptionsFreethreaded }}
-              ${{ if eq(parameters.ToBeSigned, 'true') }}:
-                Artifact: unsigned_arm64_t
-              ${{ else }}:
-                Artifact: bin_arm64_t
-
-      steps:
-        - template: ./build-steps-pgo.yml
-          parameters:
-            PGUpdate: true
+    - ${{ if eq(parameters.DoFreethreaded, 'true') }}:
+      - template: ./build-pgo-arm64-jobs.yml
+        parameters:
+          Name: arm64_t
+          ArchDir: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'arm64t', 'arm64') }}
+          PythonExePattern: ${{ iif(eq(parameters.Post315OutputDir, 'true'), 'python.exe', 'python3*t.exe') }}
+          ExtraOptions: ${{ parameters.ExtraOptionsFreethreaded }}
+          ${{ if eq(parameters.ToBeSigned, 'true') }}:
+            Artifact: unsigned_arm64_t
+          ${{ else }}:
+            Artifact: bin_arm64_t
 
 
 - job: TclTk_Lib
