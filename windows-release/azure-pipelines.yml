@@ -145,13 +145,6 @@ parameters:
   type: boolean
   default: false
 
-resources:
-  pipelines:
-  - pipeline: build_to_publish
-    source: 'Windows-Release'
-  - pipeline: build_to_package
-    source: 'Windows-Release'
-
 variables:
   ${{ if ne(parameters.GitRemote, '(Other)') }}:
     GitRemote: ${{ parameters.GitRemote }}
