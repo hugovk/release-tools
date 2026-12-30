@@ -1,0 +1,85 @@
+# ARM64 PGO build for a single variant (e.g. arm64 or arm64_t), as three
+# chained jobs: instrument (hosted x64), collect profile (ARM64 VM) and
+# merge (hosted x64).
+#
+# Each variant gets its own chain so that one variant's jobs don't wait for
+# the other's. For example, the arm64_t profile can be merged while the
+# arm64 profile is still being collected on the ARM64 VM.
+
+parameters:
+  Name: ''
+  ArchDir: ''
+  PythonExePattern: ''
+  ExtraOptions: ''
+  Artifact: ''
+
+jobs:
+- job: Build_Python_PGO_1_${{ parameters.Name }}
+  displayName: Python PGO build ${{ parameters.Name }}
+  dependsOn: []
+
+  workspace:
+    clean: all
+
+  variables:
+    Platform: ARM64
+    _HostPython: python
+    Name: ${{ parameters.Name }}
+    Arch: arm64
+    ArchDir: ${{ parameters.ArchDir }}
+    PythonExePattern: ${{ parameters.PythonExePattern }}
+    ExtraOptions: ${{ parameters.ExtraOptions }}
+    Artifact: ${{ parameters.Artifact }}
+
+  steps:
+    - template: ./build-steps-pgo.yml
+      parameters:
+        PGInstrument: true
+
+- job: Build_Python_PGO_2_${{ parameters.Name }}
+  displayName: Collect PGO profile ${{ parameters.Name }}
+  dependsOn: Build_Python_PGO_1_${{ parameters.Name }}
+
+  # Allow up to five hours for PGO run
+  timeoutInMinutes: 300
+
+  pool:
+    name: 'Windows ARM64'
+
+  workspace:
+    clean: all
+
+  variables:
+    Platform: ARM64
+    Name: ${{ parameters.Name }}
+    Arch: arm64
+    ArchDir: ${{ parameters.ArchDir }}
+    PythonExePattern: ${{ parameters.PythonExePattern }}
+    Artifact: ${{ parameters.Artifact }}
+
+  steps:
+    - template: ./build-steps-pgo.yml
+      parameters:
+        PGRun: true
+
+- job: Build_Python_PGO_3_${{ parameters.Name }}
+  displayName: Merge PGO profile ${{ parameters.Name }}
+  dependsOn: Build_Python_PGO_2_${{ parameters.Name }}
+
+  workspace:
+    clean: all
+
+  variables:
+    Platform: ARM64
+    _HostPython: python
+    Name: ${{ parameters.Name }}
+    Arch: arm64
+    ArchDir: ${{ parameters.ArchDir }}
+    PythonExePattern: ${{ parameters.PythonExePattern }}
+    ExtraOptions: ${{ parameters.ExtraOptions }}
+    Artifact: ${{ parameters.Artifact }}
+
+  steps:
+    - template: ./build-steps-pgo.yml
+      parameters:
+        PGUpdate: true
